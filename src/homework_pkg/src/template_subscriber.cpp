@@ -1,22 +1,23 @@
 /*
 --Node description: 
-When node is created it will receive all messages with the topic "the_answer"
-and will print them on the terminal using Logger.
-*/
+This node subscribes to the "the_answer" topic and prints all received PoseArray messages to the terminal using Logger.
+*/ 
 
 /*
 --Software changes:
+one line per change 
 (1) created 31.3.2025: developer-Tilmann Koster reviewer(s)-Niek Ottens 
-(2) changed 01.4.2025: changed subscriber to Int32MultiArray to match publisher : developer-Tilmann Koster reviewer(s)-Niek Ottens 
+(2) changed 01.4.2025: updated to subscribe to PoseArray : developer-Tilmann Koster reviewer(s)-Niek Ottens 
 */
 
 //-- tester: Sander Gieling
 
 //--general includes 
+#include <cstdlib>
 #include "rclcpp/rclcpp.hpp"
 
 //--custom includes 
-#include "std_msgs/msg/int32_multi_array.hpp"
+#include "geometry_msgs/msg/pose_array.hpp" // Keep this include
 
 //--using 
 using namespace std::placeholders;
@@ -24,34 +25,35 @@ using namespace std::placeholders;
 //--Node class 
 class TemplateSubscriber : public rclcpp::Node
 {
-public:
-  //-- constructor
-  TemplateSubscriber() : Node("templatesubscriber_node")
+  public:
+  //-- constuctor: 
+  TemplateSubscriber(): Node("templatesubscriber_node")
   {
-    //--subscription
-    subscriber_theanswer_ = this->create_subscription<std_msgs::msg::Int32MultiArray>(
+     //--communication and timer objects: 
+    subscriber_theanswer_ = this->create_subscription<geometry_msgs::msg::PoseArray>(
       "the_answer", 10,
       std::bind(&TemplateSubscriber::subscriber_theanswer_callback, this, _1));
   }
 
-private:
-  //-- callback
-  void subscriber_theanswer_callback(const std_msgs::msg::Int32MultiArray::SharedPtr msg)
+  //-- communication and timer functions 
+  void subscriber_theanswer_callback(const geometry_msgs::msg::PoseArray::SharedPtr msg)
   { 
-    // print ontvangen vector
-    std::string output = "[";
-    for (size_t i = 0; i < msg->data.size(); ++i) {
-      output += std::to_string(msg->data[i]);
-      if (i < msg->data.size() - 1) {
-        output += ", ";
-      }
+    RCLCPP_INFO(this->get_logger(), "Received PoseArray with %zu poses (frame_id: %s)", 
+                msg->poses.size(), msg->header.frame_id.c_str());
+    for (size_t i = 0; i < msg->poses.size(); ++i) {
+      const auto & pose = msg->poses[i];
+      RCLCPP_INFO(this->get_logger(), 
+        "Pose %zu: position=(%.2f, %.2f, %.2f) orientation=(%.2f, %.2f, %.2f, %.2f)",
+        i,
+        pose.position.x, pose.position.y, pose.position.z,
+        pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w
+      );
     }
-    output += "]";
-    RCLCPP_INFO(this->get_logger(), "Received vector: %s", output.c_str());
   }
   
+private:
   //--rclcpp variables:
-  rclcpp::Subscription<std_msgs::msg::Int32MultiArray>::SharedPtr subscriber_theanswer_;
+  rclcpp::Subscription<geometry_msgs::msg::PoseArray>::SharedPtr subscriber_theanswer_;
 };
 
 int main(int argc, char * argv[])
